@@ -1,0 +1,9 @@
+# Virtual environment
+.venv/
+
+# Data files
+data/
+
+# Python cache files (good to include)
+__pycache__/
+*.pyc
