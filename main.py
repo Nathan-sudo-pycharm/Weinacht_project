@@ -28,22 +28,5 @@ for folder in target_folders:
         plt2.imshow(img,cmap="gray")
         plt2.title(f"{folder_path}:{fnme}")
         plt2.show()
-    for name in items:
-    if not name.endswith(".png"):
-        mismatches.append(name)
-        continue
-
-    stem = name[:-4]  # strip ".png"
-    parts = stem.split("-")
-    if len(parts) != 2:
-        mismatches.append(name)
-        continue
-
-    label, img_id = parts
-    if not (label.isdigit() and img_id.isdigit()):
-        mismatches.append(name)
-
-print("Total:", len(items), "| Mismatches:", len(mismatches))
-for bad in mismatches[:20]:
-    print("  Mismatch:", bad)
+    
 

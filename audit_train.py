@@ -1,13 +1,17 @@
-import os
 import numpy as np
+from utils.dataset_utils import TRAIN_DIR, count_labels_from_dir
 
-train_dir = os.path.join("data", "extracted", "fashion_mnist")
-train_items = sorted(os.listdir(train_dir))
-count_labels_from_dir(folder_path)
 
-T_train = np.array([int(fname.split("-")[0]) for fname in train_items], dtype=np.int64)
-counts = np.bincount(T_train, minlength=10)
+def main():
+    labels, counts, items = count_labels_from_dir(TRAIN_DIR)
 
-print("Train total:", len(train_items))
-print("Train counts 0..9:", counts)
-print("Class 5 indices count:", np.sum(T_train == 5))
+    print("Train dir:", TRAIN_DIR)
+    print("Train total:", len(items))
+    print("Train counts 0..9:", counts)
+
+    class_5_indices = np.where(labels == 5)[0]   #Np where is a function that returns the indices where a boolean condition is TRUE, giving me the exact row positions of Class 5 samples. 
+    print("Class 5 count:", len(class_5_indices))
+
+
+if __name__ == "__main__":
+    main()

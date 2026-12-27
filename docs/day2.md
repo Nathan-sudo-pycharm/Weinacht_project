@@ -1,0 +1,5 @@
+- **`os.path.join`**: Glues folder/file parts together with the right slash for your OS | input: strings/path-like parts | output: combined path `str`.
+- **`os.path.isdir`**: Checks whether a path points to an existing folder | input: path (`str`/path-like) | output: `bool`.
+- **`str.lower`**: Converts all letters in text to lowercase | input: `str` | output: new lowercase `str`.
+- **`str.endswith`**: Checks whether text finishes with a given suffix (or tuple of suffixes) | input: `str` or `tuple[str, ...]` | output: `bool`.
+- **`plt.imread`**: Reads an image file from disk into pixel data | input: file path (`str`/path-like) | output: NumPy array (`np.ndarray`).

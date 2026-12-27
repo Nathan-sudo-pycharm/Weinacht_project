@@ -8,13 +8,22 @@ TEST_DIR = os.path.join(EXTRACTED_DIR, "test_fashion_mnist")
 
 
 def list_image_files(folder_path):
-    """Return sorted image filenames in a directory (ignores subfolders)."""
-    return sorted(
-        f
-        for f in os.listdir(folder_path)
-        if os.path.isfile(os.path.join(folder_path, f))
-    )
+    """Return sorted PNG filenames in a directory (ignores subfolders)."""
+    png_files = []
 
+    for fname in os.listdir(folder_path):
+        full_path = os.path.join(folder_path, fname)
+
+        if not os.path.isfile(full_path):
+            continue
+
+        if not fname.lower().endswith(".png"):
+            continue
+
+        png_files.append(fname)
+
+    png_files.sort()
+    return png_files
 
 def parse_label_from_filename(fname):
     """Parse leading '<label>-...' integer prefix from a filename."""
@@ -40,9 +49,15 @@ def load_fashion_mnist_dir(folder_path):
 
     for i, fname in enumerate(items):
         T[i] = parse_label_from_filename(fname)
-        img = plt.imread(os.path.join(folder_path, fname))
+        img_path = os.path.join(folder_path, fname)
+        img = plt.imread(img_path)
+
         if img.ndim == 3:
-            img = img[..., 0]
+            img = img[:, :, 0]
+
+        if img.shape != (28, 28):
+            raise ValueError(f"Unexpected shape {img.shape} for file: {fname}")
+
         X[i] = img.astype(np.float32, copy=False)
 
     return X, T, items
