@@ -61,3 +61,21 @@ def load_fashion_mnist_dir(folder_path):
         X[i] = img.astype(np.float32, copy=False)
 
     return X, T, items
+
+
+def detect_white_bar_mask(X, ones_threshold=27, row_mean_threshold=0.95):
+    # I build a boolean mask so quarantined images stay aligned with splits/train_val_split.npz.
+    keep_mask = np.ones(len(X), dtype=bool)
+
+    for i in range(len(X)):
+        img = X[i]
+        row_ones = (img == 1.0).sum(axis=1)
+        row_means = img.mean(axis=1)
+
+        # I flag any image that has at least one row matching a white horizontal bar.
+        for r in range(img.shape[0]):
+            if row_ones[r] >= ones_threshold and row_means[r] >= row_mean_threshold:
+                keep_mask[i] = False
+                break
+
+    return keep_mask
