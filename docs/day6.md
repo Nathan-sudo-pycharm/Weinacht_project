@@ -61,3 +61,29 @@ My own functions (like `compute_confusion_and_metrics`) still need their signatu
 - `probs`, `y_pred`: probabilities and the chosen class
 - `cm`, `tp`, `fp`, `fn`: confusion matrix and counts per class
 
+# Few findings 
+
+## What I Actually Found
+- Every single **Class 0** picture has a bright white stripe across **row 3**.
+- At first, my model got **100%** on Class 0, which looked amazing—but it was basically cheating on that stripe.
+
+## How I Proved It Was Cheating (No Retraining)
+- I took the **already-trained** model and, on the validation pictures only, erased the white stripe on row 3 by blending row 2 and row 4.
+- **What happened:**
+  - Class 0 score crashed from **100% (1.0000)** down to **0% (0.0000)**.
+  - Out of 1,200 Class 0 pictures, **1,080** got guessed as **Class 6 (Shirt)**.
+  - Overall validation accuracy dropped from **~91.1%** to **80.18%**, and Macro-F1 dropped from **~0.895** to **0.7701**.
+- **One-sentence defense answer:** *"When I removed the row-3 white line on validation images without retraining, Class 0 recall fell from 100% to 0% and mostly shifted to Shirt (Class 6), proving the model was using the artifact as a shortcut."*
+
+## Did Lowering Learning Rate (`0.01` -> `0.001`) Help?
+- **Yes, in this run:** The graphs got smoother, validation accuracy went up (`90.39%` -> `91.13%`), and Class 5 went up (`52.5%` -> `70.0%`).
+- **Honest caveat:** Class 5 only has 40 validation pictures, so that jump is just **7 more pictures** (21 -> 28). Running a few seeds would make it stronger.
+
+## Why Macro-F1 Matters More Than Plain Accuracy
+- Plain accuracy is mostly controlled by big classes (~1,200 val / 6,000 train images).
+- **Macro-F1** gives every class (including tiny Class 5) an equal vote.
+
+## What I Do Next
+1. Fix row 3 in `dataset_utils.py` before training.
+2. Retrain to see the real Class 0 score.
+3. Help Class 5 (more samples/weights) and try a `Conv2D` network.

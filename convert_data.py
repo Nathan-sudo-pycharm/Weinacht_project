@@ -2,7 +2,14 @@ import os
 import sys
 import time
 import numpy as np
-from utils.dataset_utils import TRAIN_DIR, TEST_DIR, load_fashion_mnist_dir, detect_white_bar_mask
+from utils.dataset_utils import (
+    TRAIN_DIR,
+    TEST_DIR,
+    load_fashion_mnist_dir,
+    repair_dataset,
+)
+
+SPLIT_PATH = os.path.join("splits", "train_val_split.npz")
 
 
 def parse_mode(argv):
@@ -13,6 +20,15 @@ def parse_mode(argv):
     if mode_str not in ("0", "1"):
         raise ValueError(f"Expected mode 0 or 1, got: {mode_str}")
     return int(mode_str)
+
+
+def load_fit_indices(split_path=SPLIT_PATH):
+    """Return train_idx from the saved split so scaling fits on train only."""
+    if os.path.exists(split_path):
+        splits = np.load(split_path)
+        if "train_idx" in splits:
+            return splits["train_idx"]
+    return None
 
 
 def main():
@@ -46,18 +62,43 @@ def main():
     for cls_id, count in enumerate(counts):
         print(f"Class {cls_id}: {count}")
 
-    # 3. Export either raw train (mode 0) or cleaned train with keep_mask (mode 1).
+    # 3. Export either raw train (mode 0) or generically repaired train (mode 1).
     if mode == 0:
         train_out = os.path.join("data", "npz", "fashion_mnist_train_raw.npz")
         np.savez(train_out, X=X_train, T=T_train, T_onehot=T_onehot)
         print(f"Saved raw train -> {train_out}")
     else:
-        # I copy X_train so the raw array is never mutated in place.
-        X_clean = X_train.copy()
-        keep_mask = detect_white_bar_mask(X_clean)
+        fit_idx = load_fit_indices()
+        X_clean, report = repair_dataset(
+            X_train,
+            T=T_train,
+            fix_bars=True,
+            fix_dim_classes=True,
+            fit_indices=fit_idx,
+        )
+        keep_mask = report["keep_mask"]
+        bar_repaired_mask = report["bar_repaired_mask"]
+        scaled_mask = report["scaled_mask"]
+        repaired_mask = report["repaired_mask"]
+
         train_out = os.path.join("data", "npz", "fashion_mnist_train_clean.npz")
-        np.savez(train_out, X=X_clean, T=T_train, T_onehot=T_onehot, keep_mask=keep_mask)
-        print(f"Saved cleaned train -> {train_out} (kept {int(keep_mask.sum())}/{len(keep_mask)})")
+        np.savez(
+            train_out,
+            X=X_clean,
+            T=T_train,
+            T_onehot=T_onehot,
+            keep_mask=keep_mask,
+            bar_repaired_mask=bar_repaired_mask,
+            scaled_mask=scaled_mask,
+            repaired_mask=repaired_mask,
+        )
+        print(
+            f"Saved cleaned train -> {train_out} "
+            f"(bar_repaired={int(bar_repaired_mask.sum())}, "
+            f"scaled={int(scaled_mask.sum())}, "
+            f"total_repaired={int(repaired_mask.sum())}/{len(repaired_mask)})"
+        )
+        print("Class scales (train-fitted):", report["class_scales"])
 
 
 if __name__ == "__main__":
